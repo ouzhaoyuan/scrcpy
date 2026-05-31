@@ -158,6 +158,7 @@ public final class Server {
         VideoSettings videoSettings = new VideoSettings();
         parseArguments(options, videoSettings, args);
         Ln.initLogLevel(options.getLogLevel());
+
         if (options.getServerType() == Options.TYPE_LOCAL_SOCKET) {
             new DesktopConnection(options, videoSettings);
         } else if (options.getServerType() == Options.TYPE_WEB_SOCKET) {

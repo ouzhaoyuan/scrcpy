@@ -82,4 +82,33 @@ public final class Workarounds {
             Ln.d("Could not fill app info: " + throwable.getMessage());
         }
     }
+
+    @SuppressLint("PrivateApi,DiscouragedPrivateApi")
+    public static Context getSystemContext() {
+        try {
+            Class<?> activityThreadClass = Class.forName("android.app.ActivityThread");
+
+            // Try to use the existing ActivityThread that fillAppInfo() set up.
+            // sCurrentActivityThread is a static field.
+            Field sCurrentActivityThreadField = activityThreadClass.getDeclaredField("sCurrentActivityThread");
+            sCurrentActivityThreadField.setAccessible(true);
+            Object activityThread = sCurrentActivityThreadField.get(null);
+
+            if (activityThread == null) {
+                // fillAppInfo() wasn't called or failed — try to create one ourselves
+                // (without going through systemMain() which requires a Looper).
+                Constructor<?> ctor = activityThreadClass.getDeclaredConstructor();
+                ctor.setAccessible(true);
+                activityThread = ctor.newInstance();
+                sCurrentActivityThreadField.set(null, activityThread);
+            }
+
+            Method getSystemContextMethod = activityThreadClass.getDeclaredMethod("getSystemContext");
+            getSystemContextMethod.setAccessible(true);
+            return (Context) getSystemContextMethod.invoke(activityThread);
+        } catch (Throwable throwable) {
+            Ln.e("Could not get system context", throwable);
+            return null;
+        }
+    }
 }
